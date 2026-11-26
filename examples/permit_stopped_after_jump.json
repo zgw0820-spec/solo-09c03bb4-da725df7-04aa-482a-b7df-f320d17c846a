@@ -1,0 +1,5 @@
+{
+  "_comment": "After the jump, this query must be refused with reason clock_jump_pending_recovery even though the drift band would fit.",
+  "frame_id": "cam-front",
+  "enqueue_time_us": 16000
+}

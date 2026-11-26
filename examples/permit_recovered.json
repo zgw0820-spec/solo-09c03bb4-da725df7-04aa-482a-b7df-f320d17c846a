@@ -1,0 +1,5 @@
+{
+  "_comment": "Plan an enqueue at monotonic 20000 us after recovery. Allowed, with latest send time 37000 us.",
+  "frame_id": "cam-front",
+  "enqueue_time_us": 20000
+}

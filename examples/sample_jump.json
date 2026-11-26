@@ -1,0 +1,9 @@
+{
+  "_comment": "Clock-jump observation reported with a sample taken at monotonic 15000 us; the jump was seen at 14000 us. Sending must stop until a sample measured strictly later than 15000 us arrives.",
+  "sample_id": "s-jump-15000",
+  "monotonic_us": 15000,
+  "offset_min_us": 0,
+  "offset_max_us": 0,
+  "drift_ppm": 1000,
+  "clock_jump_observed_at_us": 14000
+}

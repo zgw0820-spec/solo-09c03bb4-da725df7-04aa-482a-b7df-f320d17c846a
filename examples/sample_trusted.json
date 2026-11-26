@@ -1,0 +1,8 @@
+{
+  "_comment": "Trusted sample measured at first-hop monotonic 10000 us: clock2-clock1 lies in [0,0] us and relative drift is bounded by 1000 ppm.",
+  "sample_id": "s-10000",
+  "monotonic_us": 10000,
+  "offset_min_us": 0,
+  "offset_max_us": 0,
+  "drift_ppm": 1000
+}

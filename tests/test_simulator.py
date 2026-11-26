@@ -214,7 +214,6 @@ def test_offset_changes_hop2_local_timestamps_only():
         frames=(FrameSpec(1, 0, 5, 10),),
     )
     r = evaluate_offset(c, 10)
-    m_or_pass = r
     assert r["verdict"] == "pass"
     # inspect via a forced miss snapshot instead for local conversion:
     c2 = cfg(

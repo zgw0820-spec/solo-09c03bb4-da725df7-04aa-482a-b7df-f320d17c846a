@@ -70,6 +70,25 @@ class VerifyConfig:
     hop1_gate: GateWindow
     hop2_gate: GateWindow
     frames: tuple[FrameSpec, ...]
+    # Optional multi-window overrides used by continuation drills.  Each entry
+    # is ``(open_phase_us, length_us)`` in that hop's local clock; the phase may
+    # lie outside ``[0, period)`` because windows repeat every period.  When
+    # both are ``None`` the single ``hop1_gate``/``hop2_gate`` are used exactly
+    # as before.
+    hop1_windows: Optional[tuple[tuple[int, int], ...]] = None
+    hop2_windows: Optional[tuple[tuple[int, int], ...]] = None
+
+
+def _windows(cfg: VerifyConfig, hop: int, delta_us: int) -> tuple[tuple[int, int], ...]:
+    """Return ``(unified open phase, length)`` windows for one hop."""
+    if hop == 1:
+        if cfg.hop1_windows is not None:
+            return cfg.hop1_windows
+        return ((cfg.hop1_gate.open_us, cfg.hop1_gate.length_us),)
+    if cfg.hop2_windows is not None:
+        return tuple((phase - delta_us, length) for phase, length in cfg.hop2_windows)
+    return ((cfg.hop2_gate.open_us - delta_us, cfg.hop2_gate.length_us),)
+
 
 
 def earliest_gate_start(
@@ -85,21 +104,39 @@ def earliest_gate_start(
     ``[open_phase + k*T, open_phase + k*T + window_len]`` for every integer k.
     Returns ``None`` when ``tx_us`` can never fit a window.
     """
+    return earliest_start_in_windows(
+        now, tx_us, ((open_phase_us, window_len_us),), period_us
+    )
+
+
+def earliest_start_in_windows(
+    now: int,
+    tx_us: int,
+    windows: tuple[tuple[int, int], ...],
+    period_us: int,
+) -> Optional[int]:
+    """Earliest integer ``s >= now`` fitting one of several periodic windows.
+
+    Each window is ``(open_phase, length)``; every window repeats every
+    ``period_us``.  The earliest feasible start is chosen across all of them.
+    """
     if tx_us < 0:
         raise ValueError("transmission duration must be non-negative")
-    if tx_us > window_len_us:
-        return None
-
-    # k of the window whose open is the last one <= now.
-    k = (now - open_phase_us) // period_us
-    for kk in (k, k + 1):
-        opening = open_phase_us + kk * period_us
-        closing = opening + window_len_us
-        start = max(now, opening)
-        if start + tx_us <= closing:
-            return start
-    # tx <= window_len guarantees the next opening works, so this is unreachable.
-    return None
+    best: Optional[int] = None
+    for open_phase, window_len in windows:
+        if tx_us > window_len:
+            continue
+        # k of the window whose open is the last one <= now.
+        k = (now - open_phase) // period_us
+        for kk in (k, k + 1):
+            opening = open_phase + kk * period_us
+            closing = opening + window_len
+            start = max(now, opening)
+            if start + tx_us <= closing:
+                if best is None or start < best:
+                    best = start
+                break
+    return best
 
 
 def _event_value(
@@ -130,11 +167,10 @@ def evaluate_offset(
         key=lambda i: (cfg.frames[i].enqueue_offset_us, i),
     )
 
-    hop1_open = cfg.hop1_gate.open_us
-    hop1_len = cfg.hop1_gate.length_us
-    # Hop-2 local phase converted to unified timeline.
-    hop2_open = cfg.hop2_gate.open_us - delta_us
-    hop2_len = cfg.hop2_gate.length_us
+    hop1_windows = _windows(cfg, 1, 0)
+    hop2_windows = _windows(cfg, 2, delta_us)
+    hop1_len = max((length for _, length in hop1_windows), default=0)
+    hop2_len = max((length for _, length in hop2_windows), default=0)
 
     f1_prev: Optional[int] = None
     f2_prev: Optional[int] = None
@@ -157,8 +193,8 @@ def evaluate_offset(
 
             # ---- Hop 1 -------------------------------------------------
             hop1_now = arrival if f1_prev is None else max(arrival, f1_prev)
-            s1 = earliest_gate_start(
-                hop1_now, fr.hop1_tx_us, hop1_open, hop1_len, period
+            s1 = earliest_start_in_windows(
+                hop1_now, fr.hop1_tx_us, hop1_windows, period
             )
             f1: Optional[int] = None if s1 is None else s1 + fr.hop1_tx_us
 
@@ -168,8 +204,8 @@ def evaluate_offset(
             f2: Optional[int] = None
             if f1 is not None:
                 hop2_now = f1 if f2_prev is None else max(f1, f2_prev)
-                s2 = earliest_gate_start(
-                    hop2_now, fr.hop2_tx_us, hop2_open, hop2_len, period
+                s2 = earliest_start_in_windows(
+                    hop2_now, fr.hop2_tx_us, hop2_windows, period
                 )
                 if s2 is not None:
                     f2 = s2 + fr.hop2_tx_us

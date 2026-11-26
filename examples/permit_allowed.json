@@ -1,0 +1,6 @@
+{
+  "_comment": "Plan an enqueue at first-hop monotonic 12000 us. With the 10000 us sample, 1000 ppm drift and a 1000 us deadline the widened band still fits [-20,20], so this is allowed; latest send time is 29000 us.",
+  "frame_id": "cam-front",
+  "enqueue_time_us": 12000,
+  "expected_evidence_seq": 1
+}

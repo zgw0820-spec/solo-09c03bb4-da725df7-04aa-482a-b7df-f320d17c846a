@@ -1,0 +1,12 @@
+{
+  "_comment": "This drill must be refused for continuation: at these offsets the hop-2 window, moved into the hop-1 clock, has no common open segment with the hop-1 window.",
+  "drill_id": "line-b-disjoint",
+  "period_us": 1000,
+  "deadline_us": 900,
+  "clock_offset_range_us": [0, 3],
+  "hop1_gate": { "open_us": 0, "close_us": 100 },
+  "hop2_gate": { "open_us": 400, "close_us": 500 },
+  "frames": [
+    { "id": "cam", "enqueue_offset_us": 0, "hop1_tx_us": 20, "hop2_tx_us": 20 }
+  ]
+}

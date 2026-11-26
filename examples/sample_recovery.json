@@ -1,0 +1,8 @@
+{
+  "_comment": "Recovery: a trusted sample measured at monotonic 18000 us (strictly later than the jump evidence) clears the stop and permits sending again.",
+  "sample_id": "s-recovered-18000",
+  "monotonic_us": 18000,
+  "offset_min_us": 0,
+  "offset_max_us": 0,
+  "drift_ppm": 1000
+}

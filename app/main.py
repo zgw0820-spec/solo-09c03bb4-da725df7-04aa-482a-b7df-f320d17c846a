@@ -4,29 +4,39 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
+from .continuation_api import router as continuation_router
 from .schemas import VerifyRequest
 from .simulator import verify
 
 app = FastAPI(
     title="TSN Two-Hop Delivery Verifier",
-    version="1.0.0",
+    version="1.1.0",
     description=(
         "Before changing a production-line gate table, verify that periodic "
         "camera-trigger frames can always be delivered on time across two TSN "
         "hops for every fixed clock2-minus-clock1 offset in the submitted "
-        "range. See /docs for the request schema and /health for liveness."
+        "range. After PTP lock loss, register a drill once and query "
+        "continuation permits from trusted clock samples. See /docs for the "
+        "request schemas and /health for liveness."
     ),
 )
+app.include_router(continuation_router)
 
 
 @app.get("/", include_in_schema=False)
 def root() -> dict[str, object]:
     return {
         "service": "tsn-two-hop-verifier",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "docs": "/docs",
         "health": "/health",
         "verify_endpoint": "/api/v1/verify",
+        "continuation_endpoints": {
+            "create_drill": "/api/v1/continuation/drills",
+            "report_sample": "/api/v1/continuation/drills/{drill_id}/samples",
+            "permit": "/api/v1/continuation/drills/{drill_id}/permits",
+            "status": "/api/v1/continuation/drills/{drill_id}",
+        },
         "method": "POST",
     }
 

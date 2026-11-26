@@ -1,0 +1,8 @@
+{
+  "_comment": "A late-arriving OLDER sample (monotonic 9000 us) must be ignored and cannot replace the effective jump evidence.",
+  "sample_id": "s-late-9000",
+  "monotonic_us": 9000,
+  "offset_min_us": 0,
+  "offset_max_us": 0,
+  "drift_ppm": 1000
+}
